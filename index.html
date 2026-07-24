@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Informasi Monitoring Tahfidz - SDIT Mafatih</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- SheetJS CDN for Excel Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-container">
+      <div class="login-header">
+        <div class="brand-logo">
+          <i class="fa-solid fa-book-quran"></i>
+        </div>
+        <h1>SIMON TAHFIDZ</h1>
+        <p class="school-name">SDIT MAFATIH ISLAMIC SCHOOL</p>
+        <span class="header-badge"><i class="fa-solid fa-star"></i> Monitoring Hafalan Al-Qur'an</span>
+      </div>
+
+      <!-- Role Tabs -->
+      <div class="role-tabs">
+        <button type="button" class="role-tab active" data-role="guru" onclick="switchLoginTab('guru')">
+          <i class="fa-solid fa-user-tie"></i> Guru
+        </button>
+        <button type="button" class="role-tab" data-role="admin" onclick="switchLoginTab('admin')">
+          <i class="fa-solid fa-user-shield"></i> Admin
+        </button>
+        <button type="button" class="role-tab" data-role="parent" onclick="switchLoginTab('parent')">
+          <i class="fa-solid fa-users"></i> Orang Tua
+        </button>
+      </div>
+
+      <!-- Admin & Guru Login Form -->
+      <form id="form-login-auth" class="login-form" onsubmit="handleAuthLogin(event)">
+        <div class="form-group">
+          <label for="login-username"><i class="fa-solid fa-user"></i> Username</label>
+          <input type="text" id="login-username" class="form-control" placeholder="Masukkan username" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="login-password"><i class="fa-solid fa-lock"></i> Password</label>
+          <input type="password" id="login-password" class="form-control" placeholder="Masukkan password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">
+          <i class="fa-solid fa-right-to-bracket"></i> Masuk ke Sistem
+        </button>
+      </form>
+
+      <!-- Parent Child Search Form -->
+      <form id="form-login-parent" class="login-form hidden" onsubmit="handleParentLogin(event)">
+        <div class="form-group">
+          <label for="parent-child-search"><i class="fa-solid fa-magnifying-glass"></i> Cari Nama Santri / Anak</label>
+          <input type="text" id="parent-child-search" class="form-control" placeholder="Ketik nama anak (contoh: Muhammad)..." oninput="filterParentChildOptions(this.value)">
+        </div>
+        <div class="form-group">
+          <label for="parent-child-select"><i class="fa-solid fa-child"></i> Pilih Anak</label>
+          <select id="parent-child-select" class="form-control" required>
+            <option value="">-- Pilih Nama Anak --</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">
+          <i class="fa-solid fa-chart-line"></i> Lihat Hafalan Anak
+        </button>
+      </form>
+
+      <!-- Demo Quick Credentials Box -->
+      <div class="demo-credentials">
+        <p class="demo-title"><i class="fa-solid fa-key"></i> Akun Uji Coba (Demo):</p>
+        <div class="demo-tags">
+          <span class="demo-chip" onclick="fillDemo('admin', 'admin', '123')">
+            <strong>Admin:</strong> admin / 123
+          </span>
+          <span class="demo-chip" onclick="fillDemo('guru', 'guru1', '123')">
+            <strong>Guru 1:</strong> guru1 / 123
+          </span>
+          <span class="demo-chip" onclick="fillDemo('guru', 'guru2', '123')">
+            <strong>Guru 2:</strong> guru2 / 123
+          </span>
+          <span class="demo-chip" onclick="fillDemoParent()">
+            <strong>Orang Tua:</strong> Pilih Nama Anak
+          </span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SCREEN ==================== -->
+  <div id="app-screen" class="app-screen hidden">
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="sidebar-logo">
+          <i class="fa-solid fa-book-quran"></i>
+        </div>
+        <div class="brand-text">
+          <h2>SDIT MAFATIH</h2>
+          <span>Monitoring Tahfidz</span>
+        </div>
+      </div>
+
+      <div class="user-profile-card">
+        <div class="user-avatar" id="user-avatar-icon">
+          <i class="fa-solid fa-user"></i>
+        </div>
+        <div class="user-info">
+          <h4 id="user-display-name">Nama User</h4>
+          <span id="user-display-role" class="role-badge">Role</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-menu" id="sidebar-menu">
+        <!-- Dynamic sidebar links populated by script.js -->
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn-logout" onclick="handleLogout()">
+          <i class="fa-solid fa-right-from-bracket"></i> Keluar / Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- MOBILE OVERLAY BACKDROP -->
+    <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleMobileSidebar()"></div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="main-content">
+      
+      <!-- TOP NAVBAR -->
+      <header class="top-navbar">
+        <button type="button" class="btn-toggle-sidebar" onclick="toggleMobileSidebar()">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div class="header-title">
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-subtitle">Selamat datang di Sistem Informasi Monitoring Tahfidz SDIT Mafatih</p>
+        </div>
+        <div class="header-actions">
+          <span class="header-date" id="current-date-text"></span>
+          <div class="school-pill">
+            <i class="fa-solid fa-mosque"></i> SDIT Mafatih
+          </div>
+        </div>
+      </header>
+
+      <!-- ==================== ADMIN VIEWS ==================== -->
+
+      <!-- ADMIN DASHBOARD VIEW -->
+      <section id="view-admin-dashboard" class="view-section hidden">
+        <div class="stats-grid">
+          <div class="stat-card card-purple">
+            <div class="stat-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
+            <div class="stat-details">
+              <h3>Total Guru</h3>
+              <p class="stat-number" id="admin-stat-guru">0</p>
+              <span class="stat-sub">Pengampu Tahfidz</span>
+            </div>
+          </div>
+          <div class="stat-card card-gold">
+            <div class="stat-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+            <div class="stat-details">
+              <h3>Total Murid</h3>
+              <p class="stat-number" id="admin-stat-murid">0</p>
+              <span class="stat-sub">Kelas 1 s/d Kelas 6</span>
+            </div>
+          </div>
+          <div class="stat-card card-emerald">
+            <div class="stat-icon"><i class="fa-solid fa-school"></i></div>
+            <div class="stat-details">
+              <h3>Total Kelas</h3>
+              <p class="stat-number">6</p>
+              <span class="stat-sub">Kelas 1 hingga 6</span>
+            </div>
+          </div>
+          <div class="stat-card card-blue">
+            <div class="stat-icon"><i class="fa-solid fa-list-check"></i></div>
+            <div class="stat-details">
+              <h3>Total Setoran</h3>
+              <p class="stat-number" id="admin-stat-setoran">0</p>
+              <span class="stat-sub">Seluruh Riwayat</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2-col">
+          <div class="card card-modern">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-chart-pie"></i> Distribusi Setoran Per Kelas</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-admin-kelas" height="220"></canvas>
+            </div>
+          </div>
+          <div class="card card-modern">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-clock-rotate-left"></i> Setoran Terbaru Global</h3>
+              <button class="btn btn-sm btn-outline" onclick="switchView('admin-setoran')">Lihat Semua</button>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-hover">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Murid</th>
+                      <th>Kelas</th>
+                      <th>Surah & Ayat</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="table-admin-recent-setoran">
+                    <!-- Dynamic -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN KELOLA GURU VIEW -->
+      <section id="view-admin-guru" class="view-section hidden">
+        <div class="table-toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <i class="fa-solid fa-search"></i>
+              <input type="text" id="search-guru" placeholder="Cari nama atau username guru..." oninput="renderAdminGuruTable()">
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-primary" onclick="openAddGuruModal()">
+              <i class="fa-solid fa-plus"></i> Tambah Guru Baru
+            </button>
+          </div>
+        </div>
+
+        <div class="card card-modern">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-striped">
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Nama Guru</th>
+                    <th>Username</th>
+                    <th>Kelas Wali / Diampu</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="table-admin-guru">
+                  <!-- Dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN KELOLA MURID VIEW -->
+      <section id="view-admin-murid" class="view-section hidden">
+        <div class="table-toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <i class="fa-solid fa-search"></i>
+              <input type="text" id="search-murid" placeholder="Cari nama murid atau orang tua..." oninput="renderAdminMuridTable()">
+            </div>
+            <div class="filter-box">
+              <select id="filter-murid-kelas" class="form-control" onchange="renderAdminMuridTable()">
+                <option value="">Semua Kelas (1-6)</option>
+                <option value="1">Kelas 1</option>
+                <option value="2">Kelas 2</option>
+                <option value="3">Kelas 3</option>
+                <option value="4">Kelas 4</option>
+                <option value="5">Kelas 5</option>
+                <option value="6">Kelas 6</option>
+              </select>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-primary" onclick="openAddMuridModal()">
+              <i class="fa-solid fa-plus"></i> Tambah Murid Baru
+            </button>
+          </div>
+        </div>
+
+        <div class="card card-modern">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-striped">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Nama Murid</th>
+                    <th>Kelas</th>
+                    <th>Orang Tua / Wali</th>
+                    <th>Kontak</th>
+                    <th>Guru Wali</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="table-admin-murid">
+                  <!-- Dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN MONITORING SETORAN VIEW -->
+      <section id="view-admin-setoran" class="view-section hidden">
+        <div class="table-toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <i class="fa-solid fa-search"></i>
+              <input type="text" id="admin-setoran-search" placeholder="Cari murid / surah..." oninput="renderAdminSetoranTable()">
+            </div>
+            <div class="filter-box">
+              <select id="admin-setoran-filter-kelas" class="form-control" onchange="renderAdminSetoranTable()">
+                <option value="">Semua Kelas</option>
+                <option value="1">Kelas 1</option>
+                <option value="2">Kelas 2</option>
+                <option value="3">Kelas 3</option>
+                <option value="4">Kelas 4</option>
+                <option value="5">Kelas 5</option>
+                <option value="6">Kelas 6</option>
+              </select>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-excel" onclick="exportExcelAdminSetoran()">
+              <i class="fa-solid fa-file-excel"></i> Download Rekap Excel Global
+            </button>
+          </div>
+        </div>
+
+        <div class="card card-modern">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Murid</th>
+                    <th>Kelas</th>
+                    <th>Surah & Ayat</th>
+                    <th>Juz</th>
+                    <th>Status</th>
+                    <th>Penginput (Guru)</th>
+                    <th>Catatan</th>
+                  </tr>
+                </thead>
+                <tbody id="table-admin-setoran">
+                  <!-- Dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ==================== GURU VIEWS ==================== -->
+
+      <!-- GURU DASHBOARD VIEW -->
+      <section id="view-guru-dashboard" class="view-section hidden">
+        <div class="welcome-banner">
+          <div class="banner-text">
+            <h2>Assalamu'alaikum, <span id="guru-welcome-name">Ustadz</span>!</h2>
+            <p>Selamat bertugas membimbing hafalan para santri SDIT Mafatih. Semoga menjadi amal jariyah.</p>
+          </div>
+          <div class="banner-icon">
+            <i class="fa-solid fa-hands-praying"></i>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card card-purple">
+            <div class="stat-icon"><i class="fa-solid fa-user-check"></i></div>
+            <div class="stat-details">
+              <h3>Setoran Saya</h3>
+              <p class="stat-number" id="guru-stat-total-setoran">0</p>
+              <span class="stat-sub">Total Diinput Oleh Anda</span>
+            </div>
+          </div>
+          <div class="stat-card card-gold">
+            <div class="stat-icon"><i class="fa-solid fa-children"></i></div>
+            <div class="stat-details">
+              <h3>Murid Pernah Disetor</h3>
+              <p class="stat-number" id="guru-stat-total-murid">0</p>
+              <span class="stat-sub">Santri Bimbingan Anda</span>
+            </div>
+          </div>
+          <div class="stat-card card-emerald">
+            <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="stat-details">
+              <h3>Setoran Lancar</h3>
+              <p class="stat-number" id="guru-stat-lancar">0</p>
+              <span class="stat-sub">Kualitas Hafalan Baik</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2-col">
+          <div class="card card-modern">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-clock-rotate-left"></i> Setoran Terbaru Yang Anda Input</h3>
+              <button class="btn btn-sm btn-primary" onclick="openAddSetoranModal()">
+                <i class="fa-solid fa-plus"></i> Input Setoran Baru
+              </button>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-hover">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Murid</th>
+                      <th>Kelas</th>
+                      <th>Surah & Ayat</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="table-guru-dashboard-recent">
+                    <!-- Dynamic -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-modern card-motivation">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-quote-left"></i> Kata Motivasi Tahfidz</h3>
+            </div>
+            <div class="card-body">
+              <blockquote class="motivation-quote">
+                "Sebaik-baik kalian adalah orang yang mempelajari Al-Qur'an dan mengajarkannya."
+                <footer>— HR. Bukhari</footer>
+              </blockquote>
+              <div class="motivation-box">
+                <i class="fa-solid fa-heart-pulse"></i>
+                <p>Istiqomah membimbing hafalan santri akan mencetak generasi Rabbani pembawa mahkota kemuliaan bagi orang tuanya di akhirat kelak.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GURU INPUT & RIWAYAT SETORAN VIEW -->
+      <section id="view-guru-setoran" class="view-section hidden">
+        <div class="table-toolbar">
+          <div class="toolbar-left">
+            <div class="search-box">
+              <i class="fa-solid fa-search"></i>
+              <input type="text" id="guru-setoran-search" placeholder="Cari nama murid / surah..." oninput="renderGuruSetoranTable()">
+            </div>
+            <div class="filter-box">
+              <select id="guru-setoran-filter-status" class="form-control" onchange="renderGuruSetoranTable()">
+                <option value="">Semua Status</option>
+                <option value="Lancar">Lancar</option>
+                <option value="Cukup Lancar">Cukup Lancar</option>
+                <option value="Perlu Diulang">Perlu Diulang</option>
+              </select>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-excel" onclick="exportExcelGuruSetoran()">
+              <i class="fa-solid fa-file-excel"></i> Download Rekap Excel Saya
+            </button>
+            <button class="btn btn-primary" onclick="openAddSetoranModal()">
+              <i class="fa-solid fa-plus"></i> Input Setoran Baru
+            </button>
+          </div>
+        </div>
+
+        <div class="info-alert info-alert-purple">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>Anda dapat memilih murid dari <strong>Kelas 1 hingga 6</strong>. Tabel ini khusus menampilkan seluruh setoran yang <strong>Anda input sendiri</strong>.</span>
+        </div>
+
+        <div class="card card-modern">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Nama Murid</th>
+                    <th>Kelas</th>
+                    <th>Surah & Ayat</th>
+                    <th>Juz</th>                    
+                    <th>Status</th>
+                    <th>Catatan</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="table-guru-setoran">
+                  <!-- Dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GURU STATISTIK VIEW -->
+      <section id="view-guru-statistik" class="view-section hidden">
+        <div class="grid-2-col">
+          <div class="card card-modern">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-chart-doughnut"></i> Kualitas Setoran Hafalan (Inputan Saya)</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-guru-kualitas" height="240"></canvas>
+            </div>
+          </div>
+          <div class="card card-modern">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-chart-column"></i> Jumlah Setoran Berdasarkan Kelas Murid</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-guru-perkelas" height="240"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-modern mt-4">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-award"></i> Ringkasan Perkembangan Santri Bimbingan Anda</h3>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-striped">
+                <thead>
+                  <tr>
+                    <th>Nama Santri</th>
+                    <th>Kelas</th>
+                    <th>Total Setoran</th>
+                    <th>Setoran Lancar</th>
+                    <th>Perkembangan Terakhir</th>
+                  </tr>
+                </thead>
+                <tbody id="table-guru-stat-students">
+                  <!-- Dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ==================== ORANG TUA VIEWS ==================== -->
+
+      <!-- PARENT DASHBOARD VIEW -->
+      <section id="view-parent-dashboard" class="view-section hidden">
+        <div class="child-profile-card">
+          <div class="child-avatar">
+            <i class="fa-solid fa-child-reaching"></i>
+          </div>
+          <div class="child-details">
+            <div class="child-header-flex">
+              <div>
+                <h2 id="parent-child-name">Nama Anak</h2>
+                <span id="parent-child-kelas-badge" class="badge badge-purple">Kelas X</span>
+              </div>
+              <div class="parent-change-child">
+                <button class="btn btn-sm btn-outline-gold" onclick="changeParentChild()">
+                  <i class="fa-solid fa-rotate"></i> Ganti Anak
+                </button>
+              </div>
+            </div>
+            <div class="child-meta">
+              <span><i class="fa-solid fa-user-ninja"></i> Orang Tua: <strong id="parent-child-ortu">-</strong></span>
+              <span><i class="fa-solid fa-chalkboard-user"></i> Guru Wali: <strong id="parent-child-guru">-</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card card-purple">
+            <div class="stat-icon"><i class="fa-solid fa-book-bookmark"></i></div>
+            <div class="stat-details">
+              <h3>Total Setoran Anak</h3>
+              <p class="stat-number" id="parent-stat-total-setoran">0</p>
+              <span class="stat-sub">Kali Setor Hafalan</span>
+            </div>
+          </div>
+          <div class="stat-card card-gold">
+            <div class="stat-icon"><i class="fa-solid fa-star"></i></div>
+            <div class="stat-details">
+              <h3>Surah Terakhir</h3>
+              <p class="stat-number-text" id="parent-stat-surah-terakhir">-</p>
+              <span class="stat-sub" id="parent-stat-ayat-terakhir">Ayat -</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-modern">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Lengkap Setoran Hafalan Anak</h3>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Surah</th>
+                    <th>Ayat</th>
+                    <th>Juz</th>
+                    <th>Status</th>
+                    <th>Ustadz / Ustadzah</th>
+                    <th>Catatan Guru</th>
+                  </tr>
+                </thead>
+                <tbody id="table-parent-setoran-history">
+                  <!-- Dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PARENT STATISTIK VIEW -->
+      <section id="view-parent-statistik" class="view-section hidden">
+        <div class="grid-2-col">          
+          <div class="card card-modern">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-chart-pie"></i> Kualitas Hafalan Anak</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-parent-kualitas" height="240"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-modern mt-4">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-layer-group"></i> Perbandingan Terbatas Rata-rata Kelas</h3>
+          </div>
+          <div class="card-body">
+            <p class="text-muted mb-3"><i class="fa-solid fa-shield-halved"></i> Data berikut menampilkan perbandingan rata-rata kelas tanpa menampilkan identitas murid lain.</p>
+            <div class="grid-2-col">
+              <div class="comparison-box">
+                <span class="comp-label">Setoran Anak Anda</span>
+                <span class="comp-val comp-user" id="comp-anak-total">0</span>
+              </div>
+              <div class="comparison-box">
+                <span class="comp-label">Rata-rata Setoran Kelas</span>
+                <span class="comp-val comp-avg" id="comp-kelas-avg">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ==================== SHARED ANNOUNCEMENTS VIEW ==================== -->
+      <section id="view-announcements" class="view-section hidden">
+        <div class="section-header-action">
+          <div>
+            <h2>Pengumuman, Berita & Motivasi Sekolah</h2>
+            <p class="text-muted">Informasi terbaru seputar kegiatan tahfidz dan sekolah SDIT Mafatih</p>
+          </div>
+          <div id="admin-announcement-action" class="hidden">
+            <button class="btn btn-primary" onclick="openAddAnnouncementModal()">
+              <i class="fa-solid fa-plus"></i> Tambah Pengumuman Baru
+            </button>
+          </div>
+        </div>
+
+        <div id="announcement-cards-container" class="announcement-grid">
+          <!-- Dynamic cards -->
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- MODAL GURU (ADD / EDIT) -->
+  <div id="modal-guru" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-guru-title">Tambah Guru Baru</h3>
+        <button class="btn-close-modal" onclick="closeModal('modal-guru')">&times;</button>
+      </div>
+      <form id="form-guru" onsubmit="handleSaveGuru(event)">
+        <input type="hidden" id="guru-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="guru-nama">Nama Lengkap & Gelar *</label>
+            <input type="text" id="guru-nama" class="form-control" placeholder="Contoh: Ustadz Ahmad, S.Pd.I" required>
+          </div>
+          <div class="form-group">
+            <label for="guru-username">Username *</label>
+            <input type="text" id="guru-username" class="form-control" placeholder="Contoh: guru1" required>
+          </div>
+          <div class="form-group">
+            <label for="guru-password">Password *</label>
+            <input type="text" id="guru-password" class="form-control" placeholder="Contoh: 123" required>
+          </div>
+          <div class="form-group">
+            <label for="guru-kelas">Kelas Diampu / Wali *</label>
+            <select id="guru-kelas" class="form-control" required>
+              <option value="1">Kelas 1</option>
+              <option value="2">Kelas 2</option>
+              <option value="3">Kelas 3</option>
+              <option value="4">Kelas 4</option>
+              <option value="5">Kelas 5</option>
+              <option value="6">Kelas 6</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-guru')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Data Guru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL MURID (ADD / EDIT) -->
+  <div id="modal-murid" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-murid-title">Tambah Murid Baru</h3>
+        <button class="btn-close-modal" onclick="closeModal('modal-murid')">&times;</button>
+      </div>
+      <form id="form-murid" onsubmit="handleSaveMurid(event)">
+        <input type="hidden" id="murid-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="murid-nama">Nama Lengkap Santri *</label>
+            <input type="text" id="murid-nama" class="form-control" placeholder="Contoh: Muhammad Abdullah" required>
+          </div>
+          <div class="form-group">
+            <label for="murid-kelas">Kelas *</label>
+            <select id="murid-kelas" class="form-control" required>
+              <option value="1">Kelas 1</option>
+              <option value="2">Kelas 2</option>
+              <option value="3">Kelas 3</option>
+              <option value="4">Kelas 4</option>
+              <option value="5">Kelas 5</option>
+              <option value="6">Kelas 6</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="murid-ortu">Nama Orang Tua / Wali *</label>
+            <input type="text" id="murid-ortu" class="form-control" placeholder="Contoh: Bapak Rahman" required>
+          </div>
+          <div class="form-group">
+            <label for="murid-kontak">Nomor Kontak / WhatsApp</label>
+            <input type="text" id="murid-kontak" class="form-control" placeholder="Contoh: 081234567890">
+          </div>
+          <div class="form-group">
+            <label for="murid-guru-id">Guru Penanggung Jawab / Wali *</label>
+            <select id="murid-guru-id" class="form-control" required>
+              <!-- Dynamic options -->
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-murid')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Data Murid</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL SETORAN TAHFIDZ (ADD / EDIT) -->
+  <!-- MODAL SETORAN TAHFIDZ (ADD / EDIT) - SESUAI ALUR BARU -->
+  <div id="modal-setoran" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="modal-setoran-title">Input Setoran Tahfidz</h3>
+        <button class="btn-close-modal" onclick="closeModal('modal-setoran')">&times;</button>
+      </div>
+      <form id="form-setoran" onsubmit="handleSaveSetoran(event)">
+        <input type="hidden" id="setoran-id">
+        <div class="modal-body">
+          
+          <!-- 1. PILIH KELAS DULU -> LALU PILIH ANK -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="setoran-filter-kelas">1. Pilih Kelas Santri *</label>
+              <select id="setoran-filter-kelas" class="form-control" required onchange="handleSetoranKelasChange(this.value)">
+                <option value="">-- Pilih Kelas --</option>
+                <option value="1">Kelas 1</option>
+                <option value="2">Kelas 2</option>
+                <option value="3">Kelas 3</option>
+                <option value="4">Kelas 4</option>
+                <option value="5">Kelas 5</option>
+                <option value="6">Kelas 6</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="setoran-student-id">2. Pilih Nama Santri *</label>
+              <select id="setoran-student-id" class="form-control" required disabled>
+                <option value="">-- Pilih Kelas Terlebih Dahulu --</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- TANGGAL & JUZ -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="setoran-tanggal">Tanggal Setoran *</label>
+              <input type="date" id="setoran-tanggal" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label for="setoran-juz">3. Pilih Juz *</label>
+              <select id="setoran-juz" class="form-control" required onchange="handleSetoranJuzChange(this.value)">
+                <!-- Auto Populated 1 - 30 -->
+              </select>
+            </div>
+          </div>
+
+          <!-- 2. SURAH OTOMATIS BERDASARKAN JUZ & AYAT -->
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label for="setoran-surah">4. Pilih Surah *</label>
+              <select id="setoran-surah" class="form-control" required>
+                <option value="">-- Pilih Surah --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="setoran-ayat-dari">Ayat Dari *</label>
+              <input type="number" id="setoran-ayat-dari" class="form-control" min="1" placeholder="1" required>
+            </div>
+            <div class="form-group">
+              <label for="setoran-ayat-sampai">Ayat Sampai *</label>
+              <input type="number" id="setoran-ayat-sampai" class="form-control" min="1" placeholder="15" required>
+            </div>
+          </div>
+
+          <!-- 3. HANYA STATUS HAFALAN (NILAI DIHAPUS) -->
+          <div class="form-group">
+            <label for="setoran-status">5. Kualitas / Status Hafalan *</label>
+            <select id="setoran-status" class="form-control" required>
+              <option value="Lancar">🟢 Lancar</option>
+              <option value="Cukup Lancar">🟡 Cukup Lancar</option>
+              <option value="Perlu Diulang">🔴 Perlu Diulang</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="setoran-catatan">Catatan / Evaluasi Guru (Opsional)</label>
+            <textarea id="setoran-catatan" class="form-control" rows="2" placeholder="Catatan mengenai makhraj, tajwid, atau kelancaran..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-setoran')">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Simpan Setoran</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ANNOUNCEMENT (ADD / EDIT) -->
+  <div id="modal-announcement" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modal-announcement-title">Pengumuman Baru</h3>
+        <button class="btn-close-modal" onclick="closeModal('modal-announcement')">&times;</button>
+      </div>
+      <form id="form-announcement" onsubmit="handleSaveAnnouncement(event)">
+        <input type="hidden" id="announcement-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="announcement-judul">Judul Pengumuman / Berita *</label>
+            <input type="text" id="announcement-judul" class="form-control" placeholder="Judul pengumuman..." required>
+          </div>
+          <div class="form-group">
+            <label for="announcement-tipe">Tipe Konten *</label>
+            <select id="announcement-tipe" class="form-control" required onchange="handleAnnouncementTypeChange(this.value)">
+              <option value="text">Teks Biasa / Motivasi</option>
+              <option value="image">Gambar (URL / File)</option>
+              <option value="video">Video YouTube (Embed Link)</option>
+            </select>
+          </div>
+          <div class="form-group" id="group-media-url">
+            <label for="announcement-media-url" id="label-media-url">URL Gambar / Link Embed Video</label>
+            <input type="text" id="announcement-media-url" class="form-control" placeholder="https://...">
+          </div>
+          <div class="form-group">
+            <label for="announcement-isi">Isi Teks Pengumuman *</label>
+            <textarea id="announcement-isi" class="form-control" rows="4" placeholder="Tuliskan isi berita atau pengumuman..." required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="announcement-status">Status Publikasi *</label>
+            <select id="announcement-status" class="form-control" required>
+              <option value="aktif">Aktif (Tampilkan)</option>
+              <option value="nonaktif">Non-aktif (Arsip)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" onclick="closeModal('modal-announcement')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Pengumuman</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRM DELETE -->
+  <div id="modal-confirm" class="modal-backdrop hidden">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="confirm-title">Konfirmasi Hapus</h3>
+        <button class="btn-close-modal" onclick="closeModal('modal-confirm')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message">Apakah Anda yakin ingin menghapus data ini?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" onclick="closeModal('modal-confirm')">Batal</button>
+        <button type="button" id="btn-confirm-action" class="btn btn-danger">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main JavaScript File -->
+  <script src="script.js"></script>
+</body>
+</html>
